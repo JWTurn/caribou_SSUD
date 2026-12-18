@@ -27,7 +27,6 @@ permissions:
 
 jobs:
   render:
-    if: "!contains(github.event.head_commit.message, '[skip-ci]')"
     name: Render module Rmd
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -81,5 +80,5 @@ jobs:
           git config user.email "actions@github.com"
           git config user.name "GitHub Actions"
           git add caribou_SSUD.md
-          git commit -m 'Re-build caribou_SSUD.Rmd [skip-ci]' || { echo "No changes to commit"; exit 0; }
+          git commit -m 'Re-build caribou_SSUD.Rmd [skip ci]' || { echo "No changes to commit"; exit 0; }
           git push origin HEAD:${{ github.ref }}
