@@ -1,6 +1,6 @@
 caribou_SSUD Manual
 ================
-Version 0.0.1.9000, last updated: 2026-12-17
+Version 0.0.1.9000, last updated: 2026-12-22
 
 - [caribou_SSUD Module](#caribou_ssud-module)
   - [Module Overview](#module-overview)
