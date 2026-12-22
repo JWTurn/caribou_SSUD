@@ -57,19 +57,35 @@ jobs:
             any::reproducible
             any::SpaDES.core
 
-      ## the pinned commits go over the CRAN versions, without their dependencies: SpaDES.core's
-      ## Remotes ask for reproducible@development, which pak treats as a conflict with any pin
-      ## once that branch moves on
+      ## the pinned commits go over the CRAN versions. Not with pak: SpaDES.core's Remotes ask for
+      ## reproducible and Require @development, which pak treats as a conflict with any pin once
+      ## those branches move on. The github:: lines follow YT_caribou's renv.lock (its
+      ## dev/sync-module-render-pins.R rewrites them).
       - name: Install pinned PredictiveEcology packages
         env:
           GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+          PINS: |
+            github::PredictiveEcology/Require@d6e3df6f63026d3b1047f2ca28632685553521b4
+            github::PredictiveEcology/quickPlot@a49fab61de547aaffd7f8fb5629571f88b4022f9
+            github::PredictiveEcology/reproducible@91352a43faa17729735092b5f5f151af082f18b9
+            github::PredictiveEcology/SpaDES.core@94c107ece9e0db1aebf04220680ff9e17c5e2bea
         run: |
-          remotes::install_github(c(
-            "PredictiveEcology/Require@d6e3df6f63026d3b1047f2ca28632685553521b4",
-            "PredictiveEcology/reproducible@b56c3003823a3bf5bd129dc1ebcdccb64c339589",
-            "PredictiveEcology/quickPlot@a49fab61de547aaffd7f8fb5629571f88b4022f9",
-            "PredictiveEcology/SpaDES.core@a21acb0493692ea305560893702b2401d01da8ee"
-          ), dependencies = FALSE, upgrade = "never")
+          pins <- sub("^github::", "", trimws(strsplit(Sys.getenv("PINS"), "\n")[[1]]))
+          pins <- pins[nzchar(pins)]
+          ## missing hard dependencies come from the repositories setup-r configured;
+          ## upgrade = "never" keeps what is installed, including pins installed before. Keep the
+          ## pins in dependency order (Require, quickPlot, reproducible, SpaDES.core): installing
+          ## Require and reproducible first is also what keeps SpaDES.core's @development Remotes out
+          for (pin in pins) {
+            remotes::install_github(pin, dependencies = NA, upgrade = "never", force = TRUE)
+          }
+          ## install_github() only warns when an install fails: stop unless every pin is installed
+          for (pin in pins) {
+            pkg <- sub("^[^/]+/([^@]+)@.*$", "\\1", pin)
+            sha <- sub("^.*@", "", pin)
+            got <- if (nzchar(system.file(package = pkg))) utils::packageDescription(pkg)$RemoteSha
+            if (!identical(got, sha)) stop(pkg, " is not installed at commit ", sha, call. = FALSE)
+          }
         shell: Rscript {0}
 
       ## tests/run-tests.R limits the tests to 2 cores, as CRAN asks
